@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import {
-    FiBriefcase,
-    FiCalendar,
-    FiCheck,
-    FiCreditCard,
     FiDatabase,
     FiHeadphones,
-    FiLayers,
     FiPhone,
     FiSend,
     FiShield,
@@ -15,11 +10,10 @@ import {
 } from 'react-icons/fi';
 import Header from './Header';
 import { createApplication } from '../services/applicationsApi';
-import type { CreateApplicationPayload, EmploymentStatus } from '../types/application.types';
+import type { CreateApplicationPayload } from '../types/application.types';
 import '../admin/components/ApplicationPage.css';
 
 const amountOptions = [100000, 200000, 300000, 500000, 700000, 1000000, 1500000, 2000000, 3000000, 4000000];
-const termOptions = [12, 24, 36, 48, 60];
 
 const initialState: CreateApplicationPayload = {
     fullName: '', phone: '', amount: 100000, termMonths: 12, monthlyIncome: 0,
@@ -77,6 +71,8 @@ function ApplicationIllustration() {
 
 export default function ApplicationPage() {
     const [form, setForm] = useState<CreateApplicationPayload>(initialState);
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState('');
     const [error, setError] = useState('');
@@ -89,7 +85,8 @@ export default function ApplicationPage() {
         e.preventDefault(); setLoading(true); setError(''); setSuccess('');
         try {
             const payload: CreateApplicationPayload = {
-                ...form, amount: Number(form.amount), termMonths: Number(form.termMonths),
+                ...form, fullName: `${firstName.trim()} ${lastName.trim()}`.trim(),
+                amount: Number(form.amount), termMonths: Number(form.termMonths),
                 monthlyIncome: Number(form.monthlyIncome || 0), jobYears: Number(form.jobYears || 0),
                 activeLoanMonthlyPay: Number(form.activeLoanMonthlyPay || 0),
                 monthsSinceLastDelay: Number(form.monthsSinceLastDelay || 0),
@@ -97,6 +94,8 @@ export default function ApplicationPage() {
             await createApplication(payload);
             setSuccess('Ձեր հայտը հաջողությամբ ուղարկվել է։ Մեր մասնագետը շուտով կապ կհաստատի Ձեզ հետ։');
             setForm(initialState);
+            setFirstName('');
+            setLastName('');
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Չհաջողվեց ուղարկել հայտը');
         } finally { setLoading(false); }
@@ -123,26 +122,13 @@ export default function ApplicationPage() {
                         </div>
                     </aside>
 
-                    <form className="application-form" onSubmit={handleSubmit}>
+                    <form className="application-form application-form--compact" onSubmit={handleSubmit}>
                         <div className="application-grid">
-                            <div className="field"><label htmlFor="fullName">Անուն Ազգանուն <em>*</em></label><div className="field-control"><FiUser /><input id="fullName" autoComplete="name" placeholder="Մուտքագրեք Ձեր անունը" value={form.fullName} onChange={(e) => setField('fullName', e.target.value)} required /></div></div>
+                            <div className="field"><label htmlFor="firstName">Անուն <em>*</em></label><div className="field-control"><FiUser /><input id="firstName" autoComplete="given-name" placeholder="Մուտքագրեք Ձեր անունը" value={firstName} onChange={(e) => setFirstName(e.target.value)} required /></div></div>
+                            <div className="field"><label htmlFor="lastName">Ազգանուն <em>*</em></label><div className="field-control"><FiUser /><input id="lastName" autoComplete="family-name" placeholder="Մուտքագրեք Ձեր ազգանունը" value={lastName} onChange={(e) => setLastName(e.target.value)} required /></div></div>
                             <div className="field"><label htmlFor="phone">Հեռախոս <em>*</em></label><div className="field-control"><FiPhone /><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Օրինակ՝ 077 123456" value={form.phone} onChange={(e) => setField('phone', e.target.value)} required /></div></div>
-                            <div className="field"><label htmlFor="amount">Գումար <em>*</em></label><div className="field-control"><FiDatabase /><select id="amount" value={form.amount} onChange={(e) => setField('amount', Number(e.target.value))} required>{amountOptions.map((amount) => <option key={amount} value={amount}>{amount.toLocaleString('en-US')} դրամ</option>)}</select></div></div>
-                            <div className="field"><label htmlFor="termMonths">Ժամկետ (ամիս) <em>*</em></label><div className="field-control"><FiCalendar /><select id="termMonths" value={form.termMonths} onChange={(e) => setField('termMonths', Number(e.target.value))} required>{termOptions.map((month) => <option key={month} value={month}>{month} ամիս</option>)}</select></div></div>
-                            <div className="field"><label htmlFor="monthlyIncome">Ամսական եկամուտ</label><div className="field-control"><FiCreditCard /><input id="monthlyIncome" type="number" min="0" value={form.monthlyIncome ?? ''} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setField('monthlyIncome', e.target.value === '' ? undefined : Number(e.target.value))} /></div></div>
-                            <div className="field"><label htmlFor="employmentStatus">Զբաղվածության կարգավիճակ</label><div className="field-control"><FiBriefcase /><select id="employmentStatus" value={form.employmentStatus} onChange={(e) => setField('employmentStatus', e.target.value as EmploymentStatus)}><option value="EMPLOYED">Աշխատող</option><option value="SELF_EMPLOYED">Ինքնազբաղված</option><option value="UNEMPLOYED">Գործազուրկ</option><option value="STUDENT">Ուսանող</option><option value="RETIRED">Թոշակառու</option></select></div></div>
-                            <div className="field field--wide"><label htmlFor="activeLoanMonthlyPay">Գործող վարկերի մնացորդ</label><div className="field-control"><FiLayers /><input id="activeLoanMonthlyPay" type="number" min="0" value={form.activeLoanMonthlyPay ?? ''} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setField('activeLoanMonthlyPay', e.target.value === '' ? undefined : Number(e.target.value))} /></div></div>
+                            <div className="field"><label htmlFor="amount">Անհրաժեշտ գումար <em>*</em></label><div className="field-control"><FiDatabase /><select id="amount" value={form.amount} onChange={(e) => setField('amount', Number(e.target.value))} required>{amountOptions.map((amount) => <option key={amount} value={amount}>{amount.toLocaleString('en-US')} դրամ</option>)}</select></div></div>
                         </div>
-
-                        <div className="checkbox-grid">
-                            <label className="check-item"><input type="checkbox" checked={!!form.hasActiveLoans} onChange={(e) => setField('hasActiveLoans', e.target.checked)} /><span className="check-box"><FiCheck /></span><span>Կան ակտիվ վարկեր</span></label>
-                            <label className="check-item"><input type="checkbox" checked={!!form.hasOverdueNow} onChange={(e) => setField('hasOverdueNow', e.target.checked)} /><span className="check-box"><FiCheck /></span><span>Կա ընթացիկ ուշացում</span></label>
-                            <label className="check-item"><input type="checkbox" checked={!!form.wasBlacklistedBefore} onChange={(e) => setField('wasBlacklistedBefore', e.target.checked)} /><span className="check-box"><FiCheck /></span><span>Նախկինում եղել է սև ցուցակում</span></label>
-                            <label className="check-item"><input type="checkbox" checked={!!form.isBlacklistedNow} onChange={(e) => setField('isBlacklistedNow', e.target.checked)} /><span className="check-box"><FiCheck /></span><span>Հիմա գտնվում է սև ցուցակում</span></label>
-                            <label className="check-item"><input type="checkbox" checked={!!form.hadDelaysBefore} onChange={(e) => setField('hadDelaysBefore', e.target.checked)} /><span className="check-box"><FiCheck /></span><span>Նախկինում եղել են ուշացումներ</span></label>
-                        </div>
-
-                        {form.hadDelaysBefore && <div className="field delayed-field"><label htmlFor="monthsSinceLastDelay">Քանի ամիս է անցել վերջին ուշացումից</label><div className="field-control"><FiCalendar /><input id="monthsSinceLastDelay" type="number" min="0" value={form.monthsSinceLastDelay ?? ''} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setField('monthsSinceLastDelay', e.target.value === '' ? undefined : Number(e.target.value))} /></div></div>}
                         {success && <div className="form-success">{success}</div>}
                         {error && <div className="form-error">{error}</div>}
                         <button className="application-submit" type="submit" disabled={loading}><span>{loading ? 'Ուղարկվում է...' : 'Ուղարկել հայտ'}</span>{!loading && <FiSend />}</button>
